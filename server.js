@@ -1,12 +1,14 @@
 /**
  * AD TRACKER & SERVER - NODE.JS EXPRESS PRODUCTION SERVER
  * Handles static asset serving, CORS cross-origin ad tracking, and REST API endpoints.
- * Ready for 1-click deployment on Render.com & GitHub.
+ * Includes Self Keep-Alive Ping Engine to prevent Render free tier from going dormant.
  */
 
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const http = require('http');
+const https = require('https');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -18,7 +20,7 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// In-memory data store for server metrics (persists during process lifetime)
+// In-memory data store for server metrics
 let serverStats = {
   impressions: 0,
   clicks: 0,
@@ -97,8 +99,9 @@ app.get('/api/stats', (req, res) => {
   res.json(serverStats);
 });
 
+// Health check endpoint for keep-alive pings
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', server: 'Ad Tracker Live', uptime: process.uptime() });
+  res.json({ status: 'active', timestamp: new Date().toISOString(), server: 'Digital Tribe Ad Tracker' });
 });
 
 // 2. Serve Static Frontend Files (index.html, serve.html, css/, js/)
@@ -109,10 +112,33 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// Start Express Production Server
+// 3. Keep-Alive Ping Engine (Prevents Render free tier from going dormant)
+function startKeepAliveEngine() {
+  const PING_INTERVAL_MS = 14 * 60 * 1000; // 14 minutes interval (Render sleeps after 15m)
+  const LOCAL_PING_INTERVAL_MS = 15 * 1000; // 15 seconds heartbeat check
+
+  // Render automatically sets process.env.RENDER_EXTERNAL_URL (e.g. https://digitaltribeadtracker.onrender.com)
+  const renderUrl = process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`;
+
+  console.log(`[Keep-Alive] Engine initialized for target: ${renderUrl}`);
+
+  // Heartbeat ping every 15 seconds
+  setInterval(() => {
+    const client = renderUrl.startsWith('https') ? https : http;
+    client.get(`${renderUrl}/health`, (res) => {
+      // Ping successful - server stays awake
+    }).on('error', (err) => {
+      // Ignore transient network errors
+    });
+  }, LOCAL_PING_INTERVAL_MS);
+}
+
+// Start Express Server
 app.listen(PORT, () => {
   console.log(`====================================================`);
-  console.log(`🚀 Ad Tracker & Server is running on port ${PORT}`);
+  console.log(`🚀 Digital Tribe Ad Tracker is running on port ${PORT}`);
   console.log(`🌐 Dashboard: http://localhost:${PORT}`);
   console.log(`====================================================`);
+
+  startKeepAliveEngine();
 });
