@@ -1,0 +1,22 @@
+{
+  "name": "ad-tracker-server",
+  "version": "1.0.0",
+  "description": "Ad Tracker & Server System - Production Web Service for Render Deployment",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "ad-server",
+    "ad-tracking",
+    "analytics",
+    "render-deployment"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

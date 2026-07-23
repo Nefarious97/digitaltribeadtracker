@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digital Tribe Ad Tracker & Server Dashboard</title>
+  <meta name="description"
+    content="Professional ad server and tracking system dashboard to manage ad creatives, dimensions, embed tags, and real-time impression & click analytics.">
+
+  <!-- Google Fonts & Bootstrap Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <!-- Custom Design System Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Chart.js Library -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand-container">
+        <div class="brand-logo">
+          <i class="bi bi-broadcast"></i>
+        </div>
+        <div>
+          <div class="brand-name">AdTracker <span class="brand-badge">v1.0</span></div>
+          <div style="font-size: 0.68rem; color: var(--text-subtle);">Ad Server & Analytics</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <div class="nav-section-title">Ad Management</div>
+        <a href="#section-creatives" class="nav-item active">
+          <i class="bi bi-aspect-ratio"></i>
+          <span>Ad Creatives</span>
+        </a>
+        <a href="#section-utm-builder" class="nav-item">
+          <i class="bi bi-code-square"></i>
+          <span>Tag Generator</span>
+        </a>
+
+        <div class="nav-section-title">Analytics</div>
+        <a href="#section-overview" class="nav-item">
+          <i class="bi bi-grid-1x2"></i>
+          <span>Overview</span>
+        </a>
+        <a href="#section-performance" class="nav-item">
+          <i class="bi bi-graph-up"></i>
+          <span>Performance</span>
+        </a>
+        <a href="#section-campaigns" class="nav-item">
+          <i class="bi bi-layers"></i>
+          <span>Campaigns</span>
+        </a>
+        <a href="#section-user-logs" class="nav-item">
+          <i class="bi bi-list-ul"></i>
+          <span>Traffic Log</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="system-status-card">
+          <div class="status-indicator"></div>
+          <div class="status-info">
+            <span class="status-title">Ad Server Engine</span>
+            <span class="status-subtitle">Ready</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+
+      <!-- Top Navbar Header -->
+      <header class="header-navbar">
+        <div class="header-title-group">
+          <h1>Ad Tracker & Server Dashboard</h1>
+          <p>Create ad creatives, select standard dimensions, generate embed tags, and track live impressions and
+            clicks.</p>
+        </div>
+
+        <div class="header-controls">
+          <button id="resetAnalyticsBtn" class="btn btn-outline-danger btn-sm">
+            <i class="bi bi-arrow-counterclockwise"></i> Reset Analytics
+          </button>
+
+          <select class="select-input" id="timeRangeSelect" aria-label="Select Date Range">
+            <option value="today">Today</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d" selected>Last 30 Days</option>
+          </select>
+
+          <button id="exportCsvBtn" class="btn btn-secondary btn-sm">
+            <i class="bi bi-download"></i> Export CSV
+          </button>
+        </div>
+      </header>
+
+      <!-- Dashboard Main Body -->
+      <main class="dashboard-body">
+
+        <!-- 0. AD CREATIVE STUDIO & DIMENSIONS MANAGER -->
+        <section id="section-creatives" class="glass-card">
+          <div class="section-header">
+            <div class="section-title">
+              <i class="bi bi-aspect-ratio text-primary"></i> Ad Creatives & Dimensions Manager
+            </div>
+          </div>
+
+          <!-- Create New Creative Form -->
+          <form id="createAdForm"
+            style="background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-light); padding: 18px; border-radius: 10px; margin-bottom: 20px;">
+            <h3 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 12px; color: var(--text-main);">
+              New Ad Creative & Dimension Preset
+            </h3>
+
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px;">
+              <div class="form-group">
+                <label class="form-label">Creative Name</label>
+                <input type="text" class="text-input" id="adTitleInput" placeholder="Product Launch Banner 300x250"
+                  required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Target URL (Redirect Destination)</label>
+                <input type="url" class="text-input" id="adTargetUrlInput" placeholder="https://example.com/landing"
+                  required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Button Text (CTA)</label>
+                <input type="text" class="text-input" id="adCtaInput" placeholder="Learn More">
+              </div>
+            </div>
+
+            <!-- Banner Dimension Presets Selector -->
+            <div class="form-group mt-16">
+              <label class="form-label">Standard IAB Banner Dimensions:</label>
+              <div class="dimension-chips">
+                <button type="button" class="dim-chip active" data-w="300" data-h="250">300 × 250 (Medium
+                  Rectangle)</button>
+                <button type="button" class="dim-chip" data-w="728" data-h="90">728 × 90 (Leaderboard)</button>
+                <button type="button" class="dim-chip" data-w="160" data-h="600">160 × 600 (Wide Skyscraper)</button>
+                <button type="button" class="dim-chip" data-w="300" data-h="600">300 × 600 (Half Page)</button>
+                <button type="button" class="dim-chip" data-w="320" data-h="50">320 × 50 (Mobile Leaderboard)</button>
+                <button type="button" class="dim-chip" data-w="1080" data-h="1080">1080 × 1080 (Square Social)</button>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 2fr 2fr; gap: 12px; align-items: flex-end;">
+              <div class="form-group">
+                <label class="form-label">Width (px)</label>
+                <input type="number" class="text-input" id="adWidthInput" value="300" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Height (px)</label>
+                <input type="number" class="text-input" id="adHeightInput" value="250" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Banner Headline</label>
+                <input type="text" class="text-input" id="adHeadlineInput" placeholder="Special Offer - Order Today">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Image Asset URL (Optional)</label>
+                <input type="url" class="text-input" id="adImageUrlInput" placeholder="https://images.unsplash.com/...">
+              </div>
+            </div>
+
+            <div style="margin-top: 12px; text-align: right;">
+              <button type="submit" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Register Creative & Generate Tag
+              </button>
+            </div>
+          </form>
+
+          <!-- Active Creatives Asset Gallery Grid -->
+          <h3 style="font-size: 0.9rem; font-weight: 600; margin-bottom: 10px;">
+            Active Ad Creatives
+          </h3>
+          <div class="creatives-grid" id="creativesGalleryGrid">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </section>
+
+        <!-- 1. KPI Cards Row -->
+        <section id="section-overview" class="kpi-grid">
+
+          <!-- Card: Total Impressions -->
+          <div class="glass-card kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">Impressions</span>
+              <div class="kpi-icon"><i class="bi bi-eye"></i></div>
+            </div>
+            <div class="kpi-value-group">
+              <span id="kpi-impressions" class="kpi-value">0</span>
+              <span class="kpi-badge">Real-time</span>
+            </div>
+            <div class="kpi-footer">
+              <span>Total tag serves</span>
+              <span class="text-primary">Active</span>
+            </div>
+          </div>
+
+          <!-- Card: Total Clicks -->
+          <div class="glass-card kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">Clicks</span>
+              <div class="kpi-icon"><i class="bi bi-cursor"></i></div>
+            </div>
+            <div class="kpi-value-group">
+              <span id="kpi-clicks" class="kpi-value">0</span>
+              <span class="kpi-badge">Real-time</span>
+            </div>
+            <div class="kpi-footer">
+              <span>Total click redirects</span>
+              <span class="text-secondary">Verified</span>
+            </div>
+          </div>
+
+          <!-- Card: Click-Through Rate (CTR) -->
+          <div class="glass-card kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">Click-Through Rate</span>
+              <div class="kpi-icon"><i class="bi bi-percent"></i></div>
+            </div>
+            <div class="kpi-value-group">
+              <span id="kpi-ctr" class="kpi-value">0.00%</span>
+              <span class="kpi-badge">CTR</span>
+            </div>
+            <div class="kpi-footer">
+              <span>Clicks / Impressions</span>
+              <span class="text-success">Live CTR</span>
+            </div>
+          </div>
+
+          <!-- Card: Conversions -->
+          <div class="glass-card kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">Conversions</span>
+              <div class="kpi-icon"><i class="bi bi-check-circle"></i></div>
+            </div>
+            <div class="kpi-value-group">
+              <span id="kpi-conversions" class="kpi-value">0</span>
+              <span class="kpi-badge">Goals</span>
+            </div>
+            <div class="kpi-footer">
+              <span>Conv. Rate: <strong id="kpi-conv-rate">0.00%</strong></span>
+              <span class="text-success">Completed</span>
+            </div>
+          </div>
+
+          <!-- Card: Live Visitors -->
+          <div class="glass-card kpi-card">
+            <div class="kpi-header">
+              <span class="kpi-title">Active Visitors</span>
+              <div class="kpi-icon"><i class="bi bi-people"></i></div>
+            </div>
+            <div class="kpi-value-group">
+              <span id="kpi-active-visitors" class="kpi-value">0</span>
+              <span class="kpi-badge">Live</span>
+            </div>
+            <div class="kpi-footer">
+              <span>Active on tags</span>
+              <span class="text-warning">Real-time</span>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- 2. Performance Charts Section -->
+        <section id="section-performance" class="charts-grid-main">
+
+          <!-- Area Line Chart: Performance Over Time -->
+          <div class="glass-card">
+            <div class="chart-card-header">
+              <div class="chart-card-title">
+                <i class="bi bi-graph-up"></i> Performance Trend (Impressions, Clicks, Conversions)
+              </div>
+              <div class="card-tabs">
+                <button class="card-tab-btn active">Daily</button>
+                <button class="card-tab-btn">Hourly</button>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="performanceChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Doughnut Chart: Device Breakdown -->
+          <div class="glass-card">
+            <div class="chart-card-header">
+              <div class="chart-card-title">
+                <i class="bi bi-pie-chart"></i> Device Share
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="deviceChartCanvas"></canvas>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- 3. Channel Attribution & Campaigns -->
+        <section id="section-campaigns" class="charts-grid-secondary">
+
+          <!-- Channel Performance Bar Chart -->
+          <div class="glass-card" style="grid-column: span 2;">
+            <div class="chart-card-header">
+              <div class="chart-card-title">
+                <i class="bi bi-bar-chart-line"></i> Performance by Channel
+              </div>
+            </div>
+            <div class="chart-container" style="height: 220px;">
+              <canvas id="channelChartCanvas"></canvas>
+            </div>
+          </div>
+
+          <!-- Geographic Reach Bar Chart -->
+          <div class="glass-card">
+            <div class="chart-card-header">
+              <div class="chart-card-title">
+                <i class="bi bi-globe"></i> Geographic Breakdown
+              </div>
+            </div>
+            <div class="chart-container" style="height: 220px;">
+              <canvas id="geoChartCanvas"></canvas>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Campaign Management Table -->
+        <section class="glass-card">
+          <div class="section-header">
+            <div class="section-title">
+              <i class="bi bi-layers text-primary"></i> Active Campaigns Breakdown
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="custom-table" id="campaignsTable">
+              <thead>
+                <tr>
+                  <th>Campaign</th>
+                  <th>Channel</th>
+                  <th>Spend</th>
+                  <th>Impressions</th>
+                  <th>Clicks</th>
+                  <th>CTR</th>
+                  <th>Conversions</th>
+                  <th>Conv. Rate</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="campaignsTableBody">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. Live User Click-Stream Tracker Table -->
+        <section id="section-user-logs" class="glass-card">
+          <div class="section-header">
+            <div class="section-title">
+              <i class="bi bi-list-ul text-secondary"></i> Traffic & Activity Log
+            </div>
+
+            <div style="display: flex; gap: 8px;">
+              <select class="select-input" id="actionFilterSelect" aria-label="Filter Action" style="width: 150px;">
+                <option value="all">All Actions</option>
+                <option value="impression">Impressions Only</option>
+                <option value="click">Clicks Only</option>
+                <option value="conversion">Conversions Only</option>
+              </select>
+
+              <input type="text" class="text-input" id="userLogSearch" placeholder="Search User ID, IP, Country..."
+                style="width: 220px;">
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="custom-table" id="userLogsTable">
+              <thead>
+                <tr>
+                  <th>User / IP</th>
+                  <th>Location</th>
+                  <th>Device / Browser</th>
+                  <th>Campaign</th>
+                  <th>Action</th>
+                  <th>Engagement</th>
+                  <th>Timestamp</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="userLogsTableBody">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. UTM Link & Pixel Code Generator -->
+        <section id="section-utm-builder" class="glass-card">
+          <div class="section-header">
+            <div class="section-title">
+              <i class="bi bi-link-45deg text-accent"></i> UTM Builder & Pixel Script
+            </div>
+          </div>
+
+          <div class="tool-grid">
+            <!-- Form Inputs -->
+            <div>
+              <div class="form-group">
+                <label class="form-label">Destination Landing Page URL</label>
+                <input type="text" class="text-input" id="utmBaseUrl" value="https://example.com/landing">
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                <div class="form-group">
+                  <label class="form-label">UTM Source</label>
+                  <input type="text" class="text-input" id="utmSource" value="embed_tag">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">UTM Medium</label>
+                  <input type="text" class="text-input" id="utmMedium" value="banner">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">UTM Campaign</label>
+                  <input type="text" class="text-input" id="utmCampaign" value="direct_ad">
+                </div>
+              </div>
+
+              <div class="form-group mt-16">
+                <label class="form-label">Campaign Tracking URL</label>
+                <div class="input-with-copy">
+                  <input type="text" class="text-input" id="utmResult" readonly>
+                  <button class="btn btn-primary" id="copyUtmBtn"><i class="bi bi-clipboard"></i> Copy Link</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- JavaScript Tracking Code Snippet -->
+            <div>
+              <div class="form-group">
+                <label class="form-label">Embed Tracking Pixel Code (JS Snippet)</label>
+                <p style="font-size: 0.75rem; color: var(--text-subtle); margin-bottom: 6px;">Paste this script into
+                  your landing page HTML <code>&lt;head&gt;</code> to track events.</p>
+
+                <pre class="code-block" id="pixelCodeBlock"></pre>
+
+                <button class="btn btn-secondary btn-sm mt-16" id="copyPixelBtn">
+                  <i class="bi bi-code-slash"></i> Copy Pixel Code
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal 1: Ad Serving Embed Code & Live Preview Modal -->
+  <div class="modal-backdrop" id="tagModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 600;">Ad Embed Code & Preview</h3>
+          <span style="font-size: 0.78rem; color: var(--text-muted);" id="modalTagAdTitle">Ad Creative Code</span>
+        </div>
+        <button class="modal-close-btn" id="closeTagModalBtn" aria-label="Close modal"><i class="bi bi-x"></i></button>
+      </div>
+
+      <!-- Live Test Render inside Modal -->
+      <div class="form-group mb-16">
+        <label class="form-label"><i class="bi bi-eye text-primary"></i> Live Test Preview:</label>
+        <div id="modalLiveAdPreview"
+          style="background: #07090e; padding: 14px; border-radius: 8px; border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; min-height: 160px; overflow: auto;">
+          <!-- Loaded dynamically -->
+        </div>
+      </div>
+
+      <!-- Tag Option A: iFrame Tag -->
+      <div class="form-group mb-16">
+        <label class="form-label">Option A: HTML iFrame Tag</label>
+        <pre class="code-block" id="iframeTagCode"></pre>
+        <div style="margin-top: 6px;">
+          <button class="btn btn-primary btn-sm" id="copyIframeTagBtn"><i class="bi bi-clipboard"></i> Copy iFrame
+            Tag</button>
+        </div>
+      </div>
+
+      <!-- Tag Option B: Script Tag -->
+      <div class="form-group">
+        <label class="form-label">Option B: Asynchronous JavaScript Tag</label>
+        <pre class="code-block" id="scriptTagCode"></pre>
+        <div style="margin-top: 6px;">
+          <button class="btn btn-secondary btn-sm" id="copyScriptTagBtn"><i class="bi bi-code-slash"></i> Copy Script
+            Tag</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: User Details Inspector Modal Drawer -->
+  <div class="modal-backdrop" id="userModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 style="font-size: 1.05rem; font-weight: 600;">User Profile & Session Details</h3>
+          <span style="font-size: 0.78rem; color: var(--text-muted);">Session metadata and timeline</span>
+        </div>
+        <button class="modal-close-btn" id="closeModalBtn" aria-label="Close modal"><i class="bi bi-x"></i></button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+        <div
+          style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-light); padding: 12px; border-radius: 8px;">
+          <div style="font-size: 0.7rem; color: var(--text-subtle); font-weight: 600; text-transform: uppercase;">User
+            ID</div>
+          <div id="modalUserId"
+            style="font-weight: 700; font-size: 1rem; color: var(--primary); font-family: 'JetBrains Mono', monospace;">
+            -</div>
+          <div id="modalUserIp"
+            style="font-size: 0.75rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">-</div>
+        </div>
+
+        <div
+          style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-light); padding: 12px; border-radius: 8px;">
+          <div style="font-size: 0.7rem; color: var(--text-subtle); font-weight: 600; text-transform: uppercase;">
+            Engagement Score</div>
+          <div id="modalUserScore" style="font-weight: 700; font-size: 1rem; color: var(--success);">-</div>
+          <div style="font-size: 0.75rem; color: var(--text-muted);">Pages: <strong id="modalUserPagesViewed"
+              style="color:white;">-</strong> | Time: <strong id="modalUserTimeOnPage" style="color:white;">-</strong>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.8rem; margin-bottom: 16px;">
+        <div><strong>Location:</strong> <span id="modalUserLocation" style="color: var(--text-muted);">-</span></div>
+        <div><strong>Device:</strong> <span id="modalUserDevice" style="color: var(--text-muted);">-</span></div>
+        <div><strong>Browser:</strong> <span id="modalUserBrowser" style="color: var(--text-muted);">-</span></div>
+        <div><strong>Campaign:</strong> <span id="modalUserCampaign" style="color: var(--text-muted);">-</span></div>
+        <div><strong>Conversion Value:</strong> <span id="modalUserCartValue"
+            style="color: var(--success); font-weight: 600;">-</span></div>
+      </div>
+
+      <h4
+        style="font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+        <i class="bi bi-clock-history text-primary"></i> Activity Timeline
+      </h4>
+
+      <div class="timeline" id="modalUserTimeline">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container for Real-Time Events -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Application JS Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
