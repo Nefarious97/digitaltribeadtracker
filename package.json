@@ -4,8 +4,7 @@
   "description": "Ad Tracker & Server System - Production Web Service for Render Deployment",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js"
+    "start": "node server.js"
   },
   "keywords": [
     "ad-server",

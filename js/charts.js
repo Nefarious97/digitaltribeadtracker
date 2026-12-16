@@ -6,12 +6,12 @@
 const DashboardCharts = (function () {
   let mainPerformanceChart = null;
   let deviceDoughnutChart = null;
-  let channelBarChart = null;
-  let geoBarChart = null;
+  let creativeBarChart = null;
+  let sitesBarChart = null;
 
   // Chart defaults for global theme styling
   Chart.defaults.color = '#94a3b8';
-  Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+  Chart.defaults.font.family = "'Inter', sans-serif";
   Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(15, 23, 42, 0.95)';
   Chart.defaults.plugins.tooltip.borderColor = 'rgba(255, 255, 255, 0.15)';
   Chart.defaults.plugins.tooltip.borderWidth = 1;
@@ -20,7 +20,9 @@ const DashboardCharts = (function () {
   Chart.defaults.plugins.tooltip.titleFont = { weight: '700', size: 13 };
   Chart.defaults.plugins.tooltip.bodyFont = { size: 12 };
 
-  function initPerformanceChart(canvasId, data) {
+  // Charts start empty; updateFromStats() fills them from the server
+  function initPerformanceChart(canvasId) {
+    const data = { labels: [], impressions: [], clicks: [], engagements: [] };
     const ctx = document.getElementById(canvasId).getContext('2d');
 
     // Create gradient fills
@@ -66,8 +68,8 @@ const DashboardCharts = (function () {
             yAxisID: 'y1'
           },
           {
-            label: 'Conversions',
-            data: data.conversions,
+            label: 'Engagements',
+            data: data.engagements,
             borderColor: '#10b981',
             backgroundColor: gradientCnv,
             fill: true,
@@ -117,7 +119,7 @@ const DashboardCharts = (function () {
             title: { display: true, text: 'Impressions', color: '#6366f1', font: { size: 11, weight: '600' } },
             ticks: {
               callback: function (val) {
-                return (val / 1000).toFixed(0) + 'k';
+                return val >= 1000 ? (val / 1000).toFixed(1) + 'k' : val;
               }
             }
           },
@@ -126,14 +128,19 @@ const DashboardCharts = (function () {
             display: true,
             position: 'right',
             grid: { drawOnChartArea: false },
-            title: { display: true, text: 'Clicks & Conversions', color: '#06b6d4', font: { size: 11, weight: '600' } }
+            title: { display: true, text: 'Clicks & Engagements', color: '#06b6d4', font: { size: 11, weight: '600' } }
           }
         }
       }
     });
   }
 
-  function initDeviceDoughnutChart(canvasId, data) {
+  function initDeviceDoughnutChart(canvasId) {
+    const data = {
+      labels: ['Mobile', 'Desktop', 'Tablet', 'Other'],
+      percentages: [0, 0, 0, 0],
+      colors: ['#6366f1', '#06b6d4', '#8b5cf6', '#64748b']
+    };
     const ctx = document.getElementById(canvasId).getContext('2d');
     deviceDoughnutChart = new Chart(ctx, {
       type: 'doughnut',
@@ -167,9 +174,16 @@ const DashboardCharts = (function () {
     });
   }
 
-  function initChannelBarChart(canvasId, data) {
+  function initCreativeBarChart(canvasId) {
+    const data = {
+      labels: [],
+      datasets: [
+        { label: 'Impressions', data: [], backgroundColor: '#6366f1' },
+        { label: 'Clicks', data: [], backgroundColor: '#06b6d4' }
+      ]
+    };
     const ctx = document.getElementById(canvasId).getContext('2d');
-    channelBarChart = new Chart(ctx, {
+    creativeBarChart = new Chart(ctx, {
       type: 'bar',
       data: data,
       options: {
@@ -194,12 +208,12 @@ const DashboardCharts = (function () {
     });
   }
 
-  function initGeoBarChart(canvasId, countryData) {
+  function initSitesBarChart(canvasId) {
     const ctx = document.getElementById(canvasId).getContext('2d');
-    const labels = countryData.map(c => c.country);
-    const dataVals = countryData.map(c => c.impressions);
+    const labels = [];
+    const dataVals = [];
 
-    geoBarChart = new Chart(ctx, {
+    sitesBarChart = new Chart(ctx, {
       type: 'bar',
       data: {
         labels: labels,
@@ -226,7 +240,7 @@ const DashboardCharts = (function () {
             grid: { color: 'rgba(255, 255, 255, 0.04)' },
             ticks: {
               callback: function (val) {
-                return (val / 1000).toFixed(0) + 'k';
+                return val >= 1000 ? (val / 1000).toFixed(1) + 'k' : val;
               }
             }
           },
@@ -238,24 +252,45 @@ const DashboardCharts = (function () {
     });
   }
 
-  // Update dynamic values (e.g. when simulation generates new clicks/conversions)
-  function pushNewTimePoint(impressionInc, clickInc, conversionInc) {
-    if (!mainPerformanceChart) return;
-    const data = mainPerformanceChart.data;
-    const lastIdx = data.datasets[0].data.length - 1;
+  // Replace chart data with fresh server stats (called on each poll)
+  function updateFromStats(stats) {
+    if (mainPerformanceChart) {
+      const d = mainPerformanceChart.data;
+      d.labels = stats.daily.map((day, i) => i === stats.daily.length - 1 ? 'Today' : day.date.slice(5));
+      d.datasets[0].data = stats.daily.map(day => day.impressions);
+      d.datasets[1].data = stats.daily.map(day => day.clicks);
+      d.datasets[2].data = stats.daily.map(day => day.engagements);
+      mainPerformanceChart.update('none');
+    }
 
-    data.datasets[0].data[lastIdx] += impressionInc;
-    data.datasets[1].data[lastIdx] += clickInc;
-    data.datasets[2].data[lastIdx] += conversionInc;
+    if (deviceDoughnutChart) {
+      const ds = deviceDoughnutChart.data;
+      ds.labels = ['Mobile', 'Desktop', 'Tablet', 'Other'];
+      ds.datasets[0].data = ds.labels.map(k => stats.devices[k] || 0);
+      deviceDoughnutChart.update('none');
+    }
 
-    mainPerformanceChart.update('none'); // smooth update without full redraw
+    if (creativeBarChart) {
+      const top = stats.creatives.slice(0, 6);
+      creativeBarChart.data.labels = top.map(c => c.title.length > 18 ? c.title.slice(0, 17) + '…' : c.title);
+      creativeBarChart.data.datasets[0].data = top.map(c => c.impressions || 0);
+      creativeBarChart.data.datasets[1].data = top.map(c => c.clicks || 0);
+      creativeBarChart.update('none');
+    }
+
+    if (sitesBarChart) {
+      const sites = stats.sites.length ? stats.sites : [['No traffic yet', 0]];
+      sitesBarChart.data.labels = sites.map(s => s[0]);
+      sitesBarChart.data.datasets[0].data = sites.map(s => s[1]);
+      sitesBarChart.update('none');
+    }
   }
 
   return {
     initPerformanceChart: initPerformanceChart,
     initDeviceDoughnutChart: initDeviceDoughnutChart,
-    initChannelBarChart: initChannelBarChart,
-    initGeoBarChart: initGeoBarChart,
-    pushNewTimePoint: pushNewTimePoint
+    initCreativeBarChart: initCreativeBarChart,
+    initSitesBarChart: initSitesBarChart,
+    updateFromStats: updateFromStats
   };
 })();

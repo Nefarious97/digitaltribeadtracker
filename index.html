@@ -45,8 +45,8 @@
           <span>Ad Creatives</span>
         </a>
         <a href="#section-utm-builder" class="nav-item">
-          <i class="bi bi-code-square"></i>
-          <span>Tag Generator</span>
+          <i class="bi bi-link-45deg"></i>
+          <span>UTM Builder</span>
         </a>
 
         <div class="nav-section-title">Analytics</div>
@@ -59,8 +59,8 @@
           <span>Performance</span>
         </a>
         <a href="#section-campaigns" class="nav-item">
-          <i class="bi bi-layers"></i>
-          <span>Campaigns</span>
+          <i class="bi bi-bar-chart-line"></i>
+          <span>Creatives &amp; Sites</span>
         </a>
         <a href="#section-user-logs" class="nav-item">
           <i class="bi bi-list-ul"></i>
@@ -72,8 +72,8 @@
         <div class="system-status-card">
           <div class="status-indicator"></div>
           <div class="status-info">
-            <span class="status-title">Ad Server Engine</span>
-            <span class="status-subtitle">Ready</span>
+            <span class="status-title">Ad Server</span>
+            <span class="status-subtitle" id="serverStatusText">Connecting…</span>
           </div>
         </div>
       </div>
@@ -94,12 +94,6 @@
           <button id="resetAnalyticsBtn" class="btn btn-outline-danger btn-sm">
             <i class="bi bi-arrow-counterclockwise"></i> Reset Analytics
           </button>
-
-          <select class="select-input" id="timeRangeSelect" aria-label="Select Date Range">
-            <option value="today">Today</option>
-            <option value="7d">Last 7 Days</option>
-            <option value="30d" selected>Last 30 Days</option>
-          </select>
 
           <button id="exportCsvBtn" class="btn btn-secondary btn-sm">
             <i class="bi bi-download"></i> Export CSV
@@ -180,6 +174,11 @@
               </div>
             </div>
 
+            <div class="form-group mt-16">
+              <label class="form-label">Banner Subline (Optional)</label>
+              <input type="text" class="text-input" id="adSublineInput" placeholder="Free delivery this week only">
+            </div>
+
             <div style="margin-top: 12px; text-align: right;">
               <button type="submit" class="btn btn-primary">
                 <i class="bi bi-plus-lg"></i> Register Creative & Generate Tag
@@ -247,19 +246,19 @@
             </div>
           </div>
 
-          <!-- Card: Conversions -->
+          <!-- Card: Engagements -->
           <div class="glass-card kpi-card">
             <div class="kpi-header">
-              <span class="kpi-title">Conversions</span>
-              <div class="kpi-icon"><i class="bi bi-check-circle"></i></div>
+              <span class="kpi-title">Engagements</span>
+              <div class="kpi-icon"><i class="bi bi-hand-index-thumb"></i></div>
             </div>
             <div class="kpi-value-group">
-              <span id="kpi-conversions" class="kpi-value">0</span>
-              <span class="kpi-badge">Goals</span>
+              <span id="kpi-engagements" class="kpi-value">0</span>
+              <span class="kpi-badge">Hover 1.2s+</span>
             </div>
             <div class="kpi-footer">
-              <span>Conv. Rate: <strong id="kpi-conv-rate">0.00%</strong></span>
-              <span class="text-success">Completed</span>
+              <span>Eng. Rate: <strong id="kpi-eng-rate">0.00%</strong></span>
+              <span class="text-success">Attention</span>
             </div>
           </div>
 
@@ -288,11 +287,7 @@
           <div class="glass-card">
             <div class="chart-card-header">
               <div class="chart-card-title">
-                <i class="bi bi-graph-up"></i> Performance Trend (Impressions, Clicks, Conversions)
-              </div>
-              <div class="card-tabs">
-                <button class="card-tab-btn active">Daily</button>
-                <button class="card-tab-btn">Hourly</button>
+                <i class="bi bi-graph-up"></i> Performance Trend (Impressions, Clicks, Engagements)
               </div>
             </div>
             <div class="chart-container">
@@ -321,11 +316,11 @@
           <div class="glass-card" style="grid-column: span 2;">
             <div class="chart-card-header">
               <div class="chart-card-title">
-                <i class="bi bi-bar-chart-line"></i> Performance by Channel
+                <i class="bi bi-bar-chart-line"></i> Performance by Creative
               </div>
             </div>
             <div class="chart-container" style="height: 220px;">
-              <canvas id="channelChartCanvas"></canvas>
+              <canvas id="creativeChartCanvas"></canvas>
             </div>
           </div>
 
@@ -333,44 +328,14 @@
           <div class="glass-card">
             <div class="chart-card-header">
               <div class="chart-card-title">
-                <i class="bi bi-globe"></i> Geographic Breakdown
+                <i class="bi bi-globe"></i> Top Publisher Sites
               </div>
             </div>
             <div class="chart-container" style="height: 220px;">
-              <canvas id="geoChartCanvas"></canvas>
+              <canvas id="sitesChartCanvas"></canvas>
             </div>
           </div>
 
-        </section>
-
-        <!-- Campaign Management Table -->
-        <section class="glass-card">
-          <div class="section-header">
-            <div class="section-title">
-              <i class="bi bi-layers text-primary"></i> Active Campaigns Breakdown
-            </div>
-          </div>
-
-          <div class="table-responsive">
-            <table class="custom-table" id="campaignsTable">
-              <thead>
-                <tr>
-                  <th>Campaign</th>
-                  <th>Channel</th>
-                  <th>Spend</th>
-                  <th>Impressions</th>
-                  <th>Clicks</th>
-                  <th>CTR</th>
-                  <th>Conversions</th>
-                  <th>Conv. Rate</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="campaignsTableBody">
-                <!-- Populated dynamically via JS -->
-              </tbody>
-            </table>
-          </div>
         </section>
 
         <!-- 4. Live User Click-Stream Tracker Table -->
@@ -385,10 +350,10 @@
                 <option value="all">All Actions</option>
                 <option value="impression">Impressions Only</option>
                 <option value="click">Clicks Only</option>
-                <option value="conversion">Conversions Only</option>
+                <option value="engagement">Engagements Only</option>
               </select>
 
-              <input type="text" class="text-input" id="userLogSearch" placeholder="Search User ID, IP, Country..."
+              <input type="text" class="text-input" id="userLogSearch" placeholder="Search event ID, IP, site, ad..."
                 style="width: 220px;">
             </div>
           </div>
@@ -397,13 +362,12 @@
             <table class="custom-table" id="userLogsTable">
               <thead>
                 <tr>
-                  <th>User / IP</th>
-                  <th>Location</th>
+                  <th>Event / IP</th>
+                  <th>Publisher Site</th>
                   <th>Device / Browser</th>
-                  <th>Campaign</th>
+                  <th>Ad</th>
                   <th>Action</th>
-                  <th>Engagement</th>
-                  <th>Timestamp</th>
+                  <th>Time</th>
                   <th>Details</th>
                 </tr>
               </thead>
@@ -418,12 +382,11 @@
         <section id="section-utm-builder" class="glass-card">
           <div class="section-header">
             <div class="section-title">
-              <i class="bi bi-link-45deg text-accent"></i> UTM Builder & Pixel Script
+              <i class="bi bi-link-45deg text-accent"></i> UTM Link Builder
             </div>
           </div>
 
-          <div class="tool-grid">
-            <!-- Form Inputs -->
+          <div style="max-width: 760px;">
             <div>
               <div class="form-group">
                 <label class="form-label">Destination Landing Page URL</label>
@@ -451,21 +414,6 @@
                   <input type="text" class="text-input" id="utmResult" readonly>
                   <button class="btn btn-primary" id="copyUtmBtn"><i class="bi bi-clipboard"></i> Copy Link</button>
                 </div>
-              </div>
-            </div>
-
-            <!-- JavaScript Tracking Code Snippet -->
-            <div>
-              <div class="form-group">
-                <label class="form-label">Embed Tracking Pixel Code (JS Snippet)</label>
-                <p style="font-size: 0.75rem; color: var(--text-subtle); margin-bottom: 6px;">Paste this script into
-                  your landing page HTML <code>&lt;head&gt;</code> to track events.</p>
-
-                <pre class="code-block" id="pixelCodeBlock"></pre>
-
-                <button class="btn btn-secondary btn-sm mt-16" id="copyPixelBtn">
-                  <i class="bi bi-code-slash"></i> Copy Pixel Code
-                </button>
               </div>
             </div>
           </div>
@@ -517,56 +465,26 @@
     </div>
   </div>
 
-  <!-- Modal 2: User Details Inspector Modal Drawer -->
+  <!-- Modal 2: Event Details -->
   <div class="modal-backdrop" id="userModal">
     <div class="modal-card">
       <div class="modal-header">
         <div>
-          <h3 style="font-size: 1.05rem; font-weight: 600;">User Profile & Session Details</h3>
-          <span style="font-size: 0.78rem; color: var(--text-muted);">Session metadata and timeline</span>
+          <h3 style="font-size: 1.05rem; font-weight: 600;">Event Details</h3>
+          <span style="font-size: 0.78rem; color: var(--text-muted);" id="modalUserId">-</span>
         </div>
         <button class="modal-close-btn" id="closeModalBtn" aria-label="Close modal"><i class="bi bi-x"></i></button>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
-        <div
-          style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-light); padding: 12px; border-radius: 8px;">
-          <div style="font-size: 0.7rem; color: var(--text-subtle); font-weight: 600; text-transform: uppercase;">User
-            ID</div>
-          <div id="modalUserId"
-            style="font-weight: 700; font-size: 1rem; color: var(--primary); font-family: 'JetBrains Mono', monospace;">
-            -</div>
-          <div id="modalUserIp"
-            style="font-size: 0.75rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">-</div>
-        </div>
-
-        <div
-          style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-light); padding: 12px; border-radius: 8px;">
-          <div style="font-size: 0.7rem; color: var(--text-subtle); font-weight: 600; text-transform: uppercase;">
-            Engagement Score</div>
-          <div id="modalUserScore" style="font-weight: 700; font-size: 1rem; color: var(--success);">-</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted);">Pages: <strong id="modalUserPagesViewed"
-              style="color:white;">-</strong> | Time: <strong id="modalUserTimeOnPage" style="color:white;">-</strong>
-          </div>
-        </div>
-      </div>
-
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.8rem; margin-bottom: 16px;">
-        <div><strong>Location:</strong> <span id="modalUserLocation" style="color: var(--text-muted);">-</span></div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.8rem;">
+        <div><strong>Action:</strong> <span id="modalUserAction" style="color: var(--text-muted);">-</span></div>
+        <div><strong>Time:</strong> <span id="modalUserTime" style="color: var(--text-muted);">-</span></div>
+        <div><strong>Ad:</strong> <span id="modalUserCampaign" style="color: var(--text-muted);">-</span></div>
+        <div><strong>IP:</strong> <span id="modalUserIp" style="color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">-</span></div>
         <div><strong>Device:</strong> <span id="modalUserDevice" style="color: var(--text-muted);">-</span></div>
         <div><strong>Browser:</strong> <span id="modalUserBrowser" style="color: var(--text-muted);">-</span></div>
-        <div><strong>Campaign:</strong> <span id="modalUserCampaign" style="color: var(--text-muted);">-</span></div>
-        <div><strong>Conversion Value:</strong> <span id="modalUserCartValue"
-            style="color: var(--success); font-weight: 600;">-</span></div>
-      </div>
-
-      <h4
-        style="font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-        <i class="bi bi-clock-history text-primary"></i> Activity Timeline
-      </h4>
-
-      <div class="timeline" id="modalUserTimeline">
-        <!-- Rendered dynamically -->
+        <div style="grid-column: 1 / -1;"><strong>Publisher page:</strong> <span id="modalUserPage" style="color: var(--text-muted); word-break: break-all;">-</span></div>
+        <div style="grid-column: 1 / -1;"><strong>Detail:</strong> <span id="modalUserDetail" style="color: var(--text-muted); word-break: break-all;">-</span></div>
       </div>
     </div>
   </div>
@@ -575,7 +493,6 @@
   <div class="toast-container" id="toastContainer"></div>
 
   <!-- Application JS Scripts -->
-  <script src="js/data.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/app.js"></script>
 </body>

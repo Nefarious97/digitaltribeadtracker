@@ -100,7 +100,7 @@
     <div class="ad-content" id="adContent">
       <div>
         <span class="ad-badge">Ad</span>
-        <div class="ad-headline" id="adHeadline">Loading Ad...</div>
+        <div class="ad-headline" id="adHeadline"></div>
         <div class="ad-subline" id="adSubline"></div>
       </div>
       <div>
@@ -111,136 +111,81 @@
 
   <script>
     (function () {
-      const eventChannel = new BroadcastChannel('adpulse_events');
       const urlParams = new URLSearchParams(window.location.search);
       const adId = urlParams.get('ad_id') || 'AD-301';
-
-      let creatives = [];
-      try {
-        const stored = localStorage.getItem('adpulse_creatives');
-        if (stored) creatives = JSON.parse(stored);
-      } catch(e) {}
-
-      let ad = creatives.find(c => c.id === adId) || {
-        id: 'AD-301',
-        title: 'Sample Banner',
-        width: 300,
-        height: 250,
-        headline: 'Special Offer - Order Today',
-        subline: 'Real embed tag tracking active.',
-        ctaText: 'Learn More',
-        targetUrl: 'https://example.com',
-        imageUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80',
-        bgGradient: 'linear-gradient(135deg, #1e293b, #3b82f6)'
-      };
+      // Dashboard previews pass preview=1 so they don't count as real traffic
+      const isPreview = urlParams.get('preview') === '1';
+      // document.referrer inside the iframe is the publisher page that embedded the ad
+      const referrer = document.referrer || '';
 
       const container = document.getElementById('adLink');
-      const headline = document.getElementById('adHeadline');
-      const subline = document.getElementById('adSubline');
-      const cta = document.getElementById('adCta');
       const adContent = document.getElementById('adContent');
 
-      headline.textContent = ad.headline || ad.title;
-      subline.textContent = ad.subline || '';
-      cta.textContent = ad.ctaText || 'Learn More';
-      container.href = ad.targetUrl || '#';
-
-      if (ad.imageUrl) {
-        container.style.backgroundImage = `url('${ad.imageUrl}')`;
-      } else if (ad.bgGradient) {
-        container.style.background = ad.bgGradient;
-      }
-
-      if (ad.height && ad.height <= 100) {
-        adContent.classList.add('compact-layout');
-      }
-
-      // 1. LOG REAL IMPRESSION (BroadcastChannel + Express API Ping)
-      function logImpression() {
-        const impressionData = {
-          type: 'real_impression',
-          adId: ad.id,
-          adTitle: ad.title,
-          width: ad.width,
-          height: ad.height,
-          timestamp: new Date().toLocaleTimeString(),
-          referrer: document.referrer || 'Direct Embed',
-          userAgent: navigator.userAgent
-        };
-
-        eventChannel.postMessage(impressionData);
-
-        // Send HTTP POST to server API
+      function track(type, extra) {
+        const body = JSON.stringify(Object.assign({ adId: adId, referrer: referrer }, extra || {}));
         try {
-          fetch('/api/track/impression', {
+          fetch('/api/track/' + type, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(impressionData)
-          }).catch(function(){});
-        } catch(e){}
-
-        if (creatives.length > 0) {
-          const targetAd = creatives.find(c => c.id === ad.id);
-          if (targetAd) {
-            targetAd.impressions = (targetAd.impressions || 0) + 1;
-            try { localStorage.setItem('adpulse_creatives', JSON.stringify(creatives)); } catch(e){}
-          }
-        }
+            body: body,
+            keepalive: true
+          }).catch(function () {});
+        } catch (e) {}
       }
 
-      // 2. LOG REAL ENGAGEMENT (Hover duration >= 1.2s)
-      let hoverTimer = null;
-      let hasEngaged = false;
+      function render(ad) {
+        document.getElementById('adHeadline').textContent = ad.headline || ad.title;
+        document.getElementById('adSubline').textContent = ad.subline || '';
+        document.getElementById('adCta').textContent = ad.ctaText || 'Learn More';
+        if (/^https?:\/\//i.test(ad.targetUrl || '')) container.href = ad.targetUrl;
 
-      container.addEventListener('mouseenter', function () {
-        if (hasEngaged) return;
-        hoverTimer = setTimeout(function () {
-          hasEngaged = true;
-          const engagementData = {
-            type: 'real_engagement',
-            adId: ad.id,
-            adTitle: ad.title,
-            timestamp: new Date().toLocaleTimeString()
-          };
-          eventChannel.postMessage(engagementData);
-        }, 1200);
-      });
-
-      container.addEventListener('mouseleave', function () {
-        if (hoverTimer) clearTimeout(hoverTimer);
-      });
-
-      // 3. LOG REAL CLICK
-      container.addEventListener('click', function (e) {
-        const clickData = {
-          type: 'real_click',
-          adId: ad.id,
-          adTitle: ad.title,
-          targetUrl: ad.targetUrl,
-          timestamp: new Date().toLocaleTimeString(),
-          referrer: document.referrer || 'Direct Embed'
-        };
-
-        eventChannel.postMessage(clickData);
-
-        try {
-          fetch('/api/track/click', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(clickData)
-          }).catch(function(){});
-        } catch(e){}
-
-        if (creatives.length > 0) {
-          const targetAd = creatives.find(c => c.id === ad.id);
-          if (targetAd) {
-            targetAd.clicks = (targetAd.clicks || 0) + 1;
-            try { localStorage.setItem('adpulse_creatives', JSON.stringify(creatives)); } catch(e){}
-          }
+        if (ad.imageUrl && /^https?:\/\//i.test(ad.imageUrl)) {
+          container.style.backgroundImage = 'url(' + JSON.stringify(ad.imageUrl) + ')';
+        } else {
+          container.style.background = ad.bgGradient || 'linear-gradient(135deg, #1e293b, #3b82f6)';
         }
-      });
 
-      logImpression();
+        const height = ad.height || window.innerHeight;
+        if (height <= 100) adContent.classList.add('compact-layout');
+      }
+
+      function startTracking() {
+        if (isPreview) return;
+        track('impression');
+
+        // Engagement: hover for 1.2s+ (counted once per view)
+        let hoverTimer = null;
+        let hasEngaged = false;
+        container.addEventListener('mouseenter', function () {
+          if (hasEngaged) return;
+          hoverTimer = setTimeout(function () {
+            hasEngaged = true;
+            track('engagement');
+          }, 1200);
+        });
+        container.addEventListener('mouseleave', function () {
+          if (hoverTimer) clearTimeout(hoverTimer);
+        });
+
+        container.addEventListener('click', function () {
+          track('click');
+        });
+      }
+
+      fetch('/api/creatives/' + encodeURIComponent(adId))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+        .then(function (ad) {
+          if (ad) {
+            render(ad);
+            startTracking();
+          } else {
+            // Unknown or deleted creative: show nothing and count nothing
+            document.body.innerHTML = '';
+            document.documentElement.style.background = 'transparent';
+            document.body.style.background = 'transparent';
+          }
+        });
     })();
   </script>
 </body>
